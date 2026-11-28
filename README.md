@@ -1,7 +1,7 @@
 # Slim Framework
 
-[![Build Status](https://github.com/slimphp/Slim/actions/workflows/tests.yml/badge.svg?branch=4.x)](https://github.com/slimphp/Slim/actions/workflows/tests.yml?query=branch:4.x)
-[![Coverage Status](https://coveralls.io/repos/github/slimphp/Slim/badge.svg?branch=4.x)](https://coveralls.io/github/slimphp/Slim?branch=4.x)
+[![Build Status](https://github.com/slimphp/Slim/actions/workflows/tests.yml/badge.svg?branch=5.x)](https://github.com/slimphp/Slim/actions/workflows/tests.yml?query=branch:5.x)
+[![Coverage Status](https://coveralls.io/repos/github/slimphp/Slim/badge.svg?branch=5.x)](https://coveralls.io/github/slimphp/Slim?branch=5.x)
 [![Total Downloads](https://poser.pugx.org/slim/slim/downloads)](https://packagist.org/packages/slim/slim)
 [![License](https://poser.pugx.org/slim/slim/license)](https://packagist.org/packages/slim/slim)
 
@@ -9,7 +9,9 @@ Slim is a PHP micro-framework that helps you quickly write simple yet powerful w
 
 ## Requirements
 
-* PHP 8.2
+* PHP 8.2 or newer
+* A [PSR-11](https://www.php-fig.org/psr/psr-11/) container
+* A [PSR-7](https://www.php-fig.org/psr/psr-7/) and [PSR-17](https://www.php-fig.org/psr/psr-17/) implementation
 
 ## Installation
 
@@ -64,21 +66,19 @@ use Slim\Middleware\RoutingMiddleware;
 require __DIR__ . '/../vendor/autoload.php';
 
 // Instantiate the App
-$app = AppFactory::build();
+$app = AppFactory::create();
 
 // Add middleware
 $app->add(ExceptionHandlingMiddleware::class);
 $app->add(RoutingMiddleware::class);
 $app->add(EndpointMiddleware::class);
 
-// Add routes
 $app->get('/', function (Request $request, Response $response) {
     $response->getBody()->write('Hello, World!');
-    
+
     return $response;
 });
 
-// Run the request handler
 $app->run();
 ```
 
