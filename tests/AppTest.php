@@ -977,23 +977,4 @@ final class AppTest extends TestCase
         $response = $app->handle($request);
         $this->assertSame('0', (string)$response->getBody());
     }
-
-    public function testAddErrorMiddleware(): void
-    {
-        $app = AppFactory::create()
-            ->addErrorMiddleware()
-            ->addRoutingMiddleware();
-
-        $request = $this
-            ->getServerRequestFactory($app)
-            ->createServerRequest('HEAD', '/')
-            ->withHeader('Accept', 'text/html');
-
-        $app->get('/', function () {
-            throw new RuntimeException('test message');
-        });
-
-        $response = $app->handle($request);
-        $this->assertStringContainsString('<title>Application Error</title>', (string)$response->getBody());
-    }
 }

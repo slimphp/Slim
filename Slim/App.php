@@ -15,16 +15,11 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
-use Psr\Log\LoggerInterface;
 use Slim\Interfaces\EmitterInterface;
 use Slim\Interfaces\RouteInterface;
 use Slim\Interfaces\RouterInterface;
 use Slim\Interfaces\ServerRequestCreatorInterface;
 use Slim\Middleware\EndpointMiddleware;
-use Slim\Middleware\ErrorExceptionMiddleware;
-use Slim\Middleware\ExceptionLoggingMiddleware;
-use Slim\Middleware\HtmlExceptionMiddleware;
-use Slim\Middleware\JsonExceptionMiddleware;
 use Slim\Middleware\RoutingMiddleware;
 use Slim\Routing\Route;
 use Slim\Routing\RouteCollectionTrait;
@@ -177,42 +172,6 @@ class App implements RequestHandlerInterface
         return $this
             ->add(RoutingMiddleware::class)
             ->add(EndpointMiddleware::class);
-    }
-
-    /**
-     * Add a set of default error handling middleware.
-     *
-     * @param bool $displayErrorDetails
-     * @param bool $logErrors
-     * @param bool $logErrorDetails
-     * @param LoggerInterface|null $logger
-     *
-     * @return self
-     */
-    public function addErrorMiddleware(
-        bool $displayErrorDetails = false,
-        bool $logErrors = true,
-        bool $logErrorDetails = true,
-        ?LoggerInterface $logger = null,
-    ): self {
-        $app = $this
-            ->add(ErrorExceptionMiddleware::class)
-            ->add($this->container->get(HtmlExceptionMiddleware::class)->withErrorDetails($displayErrorDetails))
-            ->add(JsonExceptionMiddleware::class);
-
-        if ($logErrors) {
-            $loggingMiddleware = $this->container
-                ->get(ExceptionLoggingMiddleware::class)
-                ->withLogErrorDetails($logErrorDetails);
-
-            if ($logger) {
-                $loggingMiddleware = $loggingMiddleware->withLogger($logger);
-            }
-
-            $app->add($loggingMiddleware);
-        }
-
-        return $app;
     }
 
     /**
