@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `BasePathMiddleware` for applications served from a subdirectory.
 - `HeadMethodMiddleware` empties the response body for HEAD requests.
 - `RoutingArgumentsMiddleware` keeps route arguments on the request (#3280).
+- Route definition arguments via `RouteInterface::setArgument()` and `setArguments()`. Defined arguments are merged into the `RouteMatch`; placeholder values override them. Per-request changes use `RouteMatch::withArguments()` (#3427).
 - `ResponseFactoryMiddleware` for building a middleware pipeline without `App`.
 - `$app->query()` for the `QUERY` HTTP method.
 - `UrlGenerator` / `UrlGeneratorInterface` replace `RouteParser`.

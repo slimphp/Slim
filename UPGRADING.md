@@ -96,6 +96,48 @@ Route matching is stricter. `/foo` does not match `/foo/` or `/FOO` unless the p
 
 `$app->query()` is available for the `QUERY` method.
 
+## Route arguments
+
+`Slim\Interfaces\RouteInterface` is still the type hint for a route definition. After routing, read it from the match. `RouteContext` is gone.
+
+```php
+$route = $request->getAttribute(RouteMatch::class)?->getRoute();
+```
+
+`getCallable()` is now `getHandler()`. Invocation strategy, `prepare()`, and `run()` are no longer on the route.
+
+Custom arguments are set while defining the route. They are process-wide metadata, not request state. On a match, Slim merges them into the `RouteMatch`. A placeholder with the same name wins. The handler receives the merged map. `RoutingArgumentsMiddleware` copies that map onto the request.
+
+```php
+$app->post('/foo', FooController::class)
+    ->setArgument('json_schema', __DIR__ . '/../schemas/foo.json');
+```
+
+```php
+$match = $request->getAttribute(RouteMatch::class);
+$schema = $match?->getArgument('json_schema');
+```
+
+Do not call `setArguments()` inside middleware to change the current request. That would change later requests in a long-lived runtime, and it would not change the match already stored on this request. Filter the match instead, between `RoutingMiddleware` and `EndpointMiddleware`:
+
+```php
+$app->add(RoutingMiddleware::class);
+$app->add(function (ServerRequestInterface $request, RequestHandlerInterface $handler) {
+    $match = $request->getAttribute(RouteMatch::class);
+
+    if ($match instanceof RouteMatch && $match->isFound()) {
+        $allowed = ['id' => true];
+        $filtered = array_intersect_key($match->getArguments(), $allowed);
+        $request = $request->withAttribute(RouteMatch::class, $match->withArguments($filtered));
+    }
+
+    return $handler->handle($request);
+});
+$app->add(EndpointMiddleware::class);
+```
+
+Put that filter before `RoutingArgumentsMiddleware` if you also copy arguments onto the request.
+
 ## Error handling
 
 `$app->addErrorMiddleware()` is removed. Slim does not register an error handler unless you add middleware yourself.

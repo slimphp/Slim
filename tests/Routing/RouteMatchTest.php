@@ -85,6 +85,22 @@ final class RouteMatchTest extends TestCase
         $this->assertSame([], $routeMatch->getArguments());
     }
 
+    public function testWithArgumentsReplacesArgumentsWithoutMutatingOriginal(): void
+    {
+        $route = $this->createMock(RouteInterface::class);
+        $routeMatch = RouteMatch::found($route, ['id' => '1', 'extra' => 'drop']);
+
+        $filtered = $routeMatch->withArguments(['id' => '1']);
+
+        $this->assertNotSame($routeMatch, $filtered);
+        $this->assertSame(['id' => '1', 'extra' => 'drop'], $routeMatch->getArguments());
+        $this->assertSame(['id' => '1'], $filtered->getArguments());
+        $this->assertSame('1', $filtered->getArgument('id'));
+        $this->assertNull($filtered->getArgument('extra'));
+        $this->assertSame($route, $filtered->getRoute());
+        $this->assertTrue($filtered->isFound());
+    }
+
     public function testStatusConsistency(): void
     {
         $route = $this->createMock(RouteInterface::class);

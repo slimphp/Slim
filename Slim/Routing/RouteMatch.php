@@ -101,6 +101,19 @@ final class RouteMatch
     }
 
     /**
+     * Replace the arguments for this request without mutating the route definition.
+     *
+     * @param array<string, mixed> $arguments
+     */
+    public function withArguments(array $arguments): self
+    {
+        $clone = clone $this;
+        $clone->arguments = $arguments;
+
+        return $clone;
+    }
+
+    /**
      * @return list<string>
      */
     public function getAllowedMethods(): array
