@@ -1,30 +1,207 @@
-# How to upgrade
+# How to upgrade from 4.x to 5.x
 
-* [2654] - `RouteParser::pathFor()` and `RouteParser::relativePathFor()` are deprecated. Use `RouteParser::urlFor()` and `RouteParser::relativeUrlFor()`
-* [2638] - `RouteCollector::pathFor()` is now deprecated. Use `RouteParser::urlFor()`
-* [2622] - `Router` has been removed. It is now split into `RouteCollector`, `RouteRunner` and `RouteParser`
-* [2555] - PSR-15 Middleware support was implemented at the cost of Double-Pass middleware being deprecated.
-* [2529] - Slim no longer ships with its own PSR-7 implementation you will need to provide your own before you can create/run an app.
-* [2507] - Method names are now case-sensitive when using `App::map()`.
-* [2404] - Slim 4 requires PHP 7.1 or higher
-* [2398] - Error handling was extracted into its own middleware. Add `RoutingMiddleware` to your middleware pipeline to handle errors by default. See PR for more information.
-* [2329] - If you were overriding the HTTP method using either the custom header or the body param, you need to add the `Middleware\MethodOverrideMiddleware` middleware to be able to override the method like before.
-* [2290] - Slim no longer ships with `Pimple` as container dependency, so you need to supply your own. `App::__call()` has been deprecated.
-* [2288] - If you were using `determineRouteBeforeAppMiddleware`, you need to add the `Middleware\RoutingMiddleware` middleware to your application just before your call `run()` to maintain the previous behaviour.
-* [2254] - You need to add the `Middleware\ContentLengthMiddleware` middleware if you want Slim to add the Content-Length header this automatically.
-* [2166] - You need to add the `Middleware\OutputBuffering` middleware to capture echo'd or var_dump'd output from your code.
+## Requirements
 
-[2654]: https://github.com/slimphp/Slim/pull/2654
-[2638]: https://github.com/slimphp/Slim/pull/2638
-[2622]: https://github.com/slimphp/Slim/pull/2622
-[2555]: https://github.com/slimphp/Slim/pull/2555
-[2529]: https://github.com/slimphp/Slim/pull/2529
-[2507]: https://github.com/slimphp/Slim/pull/2507
-[2496]: https://github.com/slimphp/Slim/pull/2496
-[2404]: https://github.com/slimphp/Slim/pull/2404
-[2398]: https://github.com/slimphp/Slim/pull/2398
-[2329]: https://github.com/slimphp/Slim/pull/2329
-[2290]: https://github.com/slimphp/Slim/pull/2290
-[2288]: https://github.com/slimphp/Slim/pull/2288
-[2254]: https://github.com/slimphp/Slim/pull/2254
-[2166]: https://github.com/slimphp/Slim/pull/2166
+* PHP 8.2 or newer.
+* A PSR-11 container. PHP-DI is recommended.
+* `psr/http-message` 2.0, `psr/container` 2.0, and `psr/log` 3.0.
+
+Install Slim 5 with a container and a PSR-7 implementation:
+
+```
+composer require slim/slim:5.x-dev php-di/php-di slim/psr7
+```
+
+## Application bootstrap
+
+`AppFactory::create()` now builds the app from a container. Pass optional definitions instead of using the 4.x PSR-17 factory setters.
+
+```php
+// 4.x
+$app = AppFactory::create();
+
+// 5.x
+$app = AppFactory::create();
+
+// or with extra definitions:
+$app = AppFactory::create([
+    LoggerInterface::class => fn() => new MyLogger(),
+]);
+```
+
+Definitions can live in another PHP file that returns the array:
+
+```php
+// config/container.php
+use Psr\Http\Message\ResponseFactoryInterface;
+use Psr\Log\LoggerInterface;
+use Slim\Middleware\ExceptionLoggingMiddleware;
+use Slim\Middleware\HtmlExceptionMiddleware;
+
+return [
+    HtmlExceptionMiddleware::class => function ($container) {
+        return (new HtmlExceptionMiddleware($container->get(ResponseFactoryInterface::class)))
+            ->withErrorDetails(true);
+    },
+    ExceptionLoggingMiddleware::class => function ($container) {
+        return (new ExceptionLoggingMiddleware($container->get(LoggerInterface::class)))
+            ->withLogErrorDetails(true);
+    },
+];
+```
+
+```php
+// config/bootstrapphp
+$app = AppFactory::create(require __DIR__ . '/container.php');
+
+$app->add(HtmlExceptionMiddleware::class);
+$app->add(ExceptionLoggingMiddleware::class);
+$app->addRoutingMiddleware();
+```
+
+`AppFactory::setContainer()`, `AppFactory::determineResponseFactory()`, and the `Slim\Factory\Psr17\*` classes are gone. Use `AppFactory::setContainerFactory()` or `AppFactory::createFromContainer()` if you bring your own container.
+
+## Middleware order
+
+Middleware is FIFO. The first middleware added is the outermost.
+
+```php
+// 4.x (LIFO): last added ran first
+$app->addRoutingMiddleware();
+$app->addErrorMiddleware(true, true, true);
+
+// 5.x (FIFO): first added runs first
+$app->add(HtmlExceptionMiddleware::class);
+$app->addRoutingMiddleware();
+```
+
+## Routing
+
+`$app->addRoutingMiddleware()` is a shortcut for:
+
+```php
+$app->add(RoutingMiddleware::class);
+$app->add(EndpointMiddleware::class);
+```
+
+You can add them yourself and put custom middleware between them. `RoutingMiddleware` matches the route. `EndpointMiddleware` runs the handler. Anything in between sees the routing result but runs before the controller.
+
+```php
+$app->add(RoutingMiddleware::class);
+$app->add(AuthorizationMiddleware::class);
+$app->add(EndpointMiddleware::class);
+```
+
+Route matching is stricter. `/foo` does not match `/foo/` or `/FOO` unless the pattern allows it.
+
+`$app->query()` is available for the `QUERY` method.
+
+## Error handling
+
+`$app->addErrorMiddleware()` is removed. Slim does not register an error handler unless you add middleware yourself.
+
+`ErrorMiddleware` and `Slim\Handlers\ErrorHandler` are also gone. There is no `setDefaultErrorHandler()` / `setErrorHandler()`.
+
+Add only the middleware you need, in FIFO order (error handling first, routing last). Configure them in the DI container, then add the class names:
+
+```php
+$app = AppFactory::create(require __DIR__ . '/container.php');
+
+$app->add(ErrorExceptionMiddleware::class);
+$app->add(HtmlExceptionMiddleware::class);
+$app->add(JsonExceptionMiddleware::class);
+$app->add(ExceptionLoggingMiddleware::class);
+$app->addRoutingMiddleware();
+```
+
+That is the 4.x equivalent of `$app->addErrorMiddleware(true, true, true)`. See [Application bootstrap](#application-bootstrap) for a `config/container.php` example.
+
+Do not fetch the instance from the container in the bootstrap just to call `withErrorDetails()` or `withLogErrorDetails()`.
+
+A smaller HTML-only setup:
+
+```php
+$app->add(HtmlExceptionMiddleware::class);
+$app->addRoutingMiddleware();
+```
+
+A JSON API:
+
+```php
+$app->add(JsonExceptionMiddleware::class);
+$app->addRoutingMiddleware();
+```
+
+To keep your own handler, add no Slim error middleware:
+
+```php
+ErrorHandler::register();
+
+$app = AppFactory::create();
+$app->addRoutingMiddleware();
+```
+
+Available middleware:
+
+* `ErrorExceptionMiddleware` converts PHP errors to `ErrorException` during a request
+* `HtmlExceptionMiddleware`, `JsonExceptionMiddleware`, `XmlExceptionMiddleware`, `PlainTextExceptionMiddleware` render exceptions when `Accept` matches
+* `ExceptionLoggingMiddleware` logs exceptions and rethrows them
+
+Do not combine Slim error middleware with a bootstrap-level handler. `ErrorExceptionMiddleware` installs `set_error_handler()` for the request.
+
+## Body parsing
+
+`BodyParsingMiddleware` and `$app->addBodyParsingMiddleware()` are removed.
+
+```php
+$app->add(JsonBodyParserMiddleware::class);
+$app->add(XmlBodyParserMiddleware::class);
+$app->add(FormBodyParserMiddleware::class);
+```
+
+## URLs and redirects
+
+`$app->redirect()` is removed.
+
+`RouteParser` is replaced by `UrlGenerator`:
+
+```php
+// 4.x
+$app->getRouteCollector()->getRouteParser()->urlFor('name', $data);
+
+// 5.x
+$app->getContainer()->get(UrlGeneratorInterface::class)->urlFor('name', $data);
+```
+
+`relativeUrlFor()` and `fullUrlFor()` remain on `UrlGeneratorInterface`.
+
+## Routing internals
+
+These 4.x types are gone:
+
+* `RouteCollector` / `RouteCollectorInterface`
+* `RouteCollectorProxy` / `RouteCollectorProxyInterface`
+* `RouteParser` / `RouteParserInterface`
+* `RouteRunner`
+* `RouteContext`
+
+Use `RouterInterface` and `UrlGeneratorInterface` instead.
+
+Route cache files (`setCacheFile()`) are removed.
+
+## Callables and strategies
+
+`CallableResolver` and `AdvancedCallableResolver` are replaced by `ContainerResolver`.
+
+Invocation strategies moved:
+
+* `Slim\Handlers\Strategies\RequestResponse` → `Slim\Strategy\RequestResponse`
+* `Slim\Handlers\Strategies\RequestResponseArgs` → `Slim\Strategy\RequestResponseArgs`
+* `Slim\Handlers\Strategies\RequestResponseNamedArgs` → `Slim\Strategy\RequestResponseNamedArgs`
+* `Slim\Handlers\Strategies\RequestHandler` → `Slim\Strategy\RequestHandler`
+
+## Other middleware
+
+These still exist and are still opt-in: `ContentLengthMiddleware`, `MethodOverrideMiddleware`, `OutputBufferingMiddleware`.
+
+New opt-in middleware: `BasePathMiddleware`, `HeadMethodMiddleware`, `RoutingArgumentsMiddleware`.
