@@ -22,6 +22,7 @@ use Slim\Interfaces\UrlGeneratorInterface;
 use Slim\Middleware\BasePathMiddleware;
 use Slim\Middleware\EndpointMiddleware;
 use Slim\Middleware\JsonBodyParserMiddleware;
+use Slim\Middleware\RoutingArgumentsMiddleware;
 use Slim\Middleware\RoutingMiddleware;
 use Slim\Routing\RouteMatch;
 use Slim\Tests\Traits\AppTestTrait;
@@ -255,5 +256,82 @@ final class RoutingMiddlewareTest extends TestCase
         $response = $app->handle($request);
 
         $this->assertSame(200, $response->getStatusCode());
+    }
+
+    public function testDefinedArgumentsAreMergedAndPlaceholdersWin(): void
+    {
+        $app = AppFactory::create();
+        $test = $this;
+
+        $app->add(RoutingMiddleware::class);
+        $app->add(function (ServerRequestInterface $request, RequestHandlerInterface $handler) use ($test) {
+            $routeMatch = $request->getAttribute(RouteMatch::class);
+            $test->assertInstanceOf(RouteMatch::class, $routeMatch);
+            $test->assertSame('/schemas/user.json', $routeMatch->getRoute()?->getArgument('json_schema'));
+            $test->assertSame('from-definition', $routeMatch->getRoute()?->getArgument('id'));
+            $test->assertSame('/schemas/user.json', $routeMatch->getArgument('json_schema'));
+            $test->assertSame('42', $routeMatch->getArgument('id'));
+
+            return $handler->handle($request);
+        });
+        $app->add(RoutingArgumentsMiddleware::class);
+        $app->add(EndpointMiddleware::class);
+
+        $app->get('/users/{id}', function (ServerRequestInterface $request, ResponseInterface $response, array $args) {
+            $response->getBody()->write($args['id'] . '|' . $args['json_schema']);
+            $response = $response->withHeader('X-Schema', (string)$request->getAttribute('json_schema'));
+            $response = $response->withHeader('X-Id', (string)$request->getAttribute('id'));
+
+            return $response;
+        })->setArgument('json_schema', '/schemas/user.json')
+            ->setArgument('id', 'from-definition');
+
+        $request = $this
+            ->getServerRequestFactory($app)
+            ->createServerRequest('GET', '/users/42');
+
+        $response = $app->handle($request);
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame('42|/schemas/user.json', (string)$response->getBody());
+        $this->assertSame('/schemas/user.json', $response->getHeaderLine('X-Schema'));
+        $this->assertSame('42', $response->getHeaderLine('X-Id'));
+    }
+
+    public function testWithArgumentsFiltersArgumentsSeenByTheHandler(): void
+    {
+        $app = AppFactory::create();
+        $test = $this;
+
+        $app->add(RoutingMiddleware::class);
+        $app->add(function (ServerRequestInterface $request, RequestHandlerInterface $handler) use ($test) {
+            $routeMatch = $request->getAttribute(RouteMatch::class);
+            $test->assertInstanceOf(RouteMatch::class, $routeMatch);
+            $test->assertTrue($routeMatch->isFound());
+
+            $filtered = array_intersect_key($routeMatch->getArguments(), ['id' => true]);
+            $request = $request->withAttribute(RouteMatch::class, $routeMatch->withArguments($filtered));
+
+            $test->assertSame('/schemas/user.json', $routeMatch->getRoute()?->getArgument('json_schema'));
+            $test->assertArrayHasKey('json_schema', $routeMatch->getArguments());
+
+            return $handler->handle($request);
+        });
+        $app->add(EndpointMiddleware::class);
+
+        $app->get('/users/{id}', function (ServerRequestInterface $request, ResponseInterface $response, array $args) {
+            $response->getBody()->write(implode(',', array_keys($args)) . ':' . $args['id']);
+
+            return $response;
+        })->setArgument('json_schema', '/schemas/user.json');
+
+        $request = $this
+            ->getServerRequestFactory($app)
+            ->createServerRequest('GET', '/users/7');
+
+        $response = $app->handle($request);
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame('id:7', (string)$response->getBody());
     }
 }

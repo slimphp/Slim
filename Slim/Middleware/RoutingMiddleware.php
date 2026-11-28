@@ -67,16 +67,26 @@ final class RoutingMiddleware implements MiddlewareInterface
         $status = $routingResult[0] ?? null;
 
         return match ($status) {
-            DispatcherInterface::FOUND => RouteMatch::found(
-                $this->extractRoute($routingResult[1] ?? null),
-                $this->extractArguments($routingResult[2] ?? null),
-            ),
+            DispatcherInterface::FOUND => $this->createFoundMatch($routingResult),
             DispatcherInterface::METHOD_NOT_ALLOWED => RouteMatch::methodNotAllowed(
                 $this->extractAllowedMethods($routingResult[1] ?? null),
             ),
             DispatcherInterface::NOT_FOUND => RouteMatch::notFound(),
             default => throw new RuntimeException('Invalid routing result status returned by dispatcher.'),
         };
+    }
+
+    /**
+     * Definition arguments are defaults. Placeholder values from the request win.
+     *
+     * @param array<int, mixed> $routingResult
+     */
+    private function createFoundMatch(array $routingResult): RouteMatch
+    {
+        $route = $this->extractRoute($routingResult[1] ?? null);
+        $arguments = array_replace($route->getArguments(), $this->extractArguments($routingResult[2] ?? null));
+
+        return RouteMatch::found($route, $arguments);
     }
 
     private function extractRoute(mixed $route): RouteInterface

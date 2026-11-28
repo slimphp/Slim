@@ -137,6 +137,46 @@ class RouteTest extends TestCase
         $this->assertSame($methods, $route->getMethods());
     }
 
+    public function testSetArgumentStoresAndReturnsValue(): void
+    {
+        $route = new Route(['GET'], '/users/{id}', function () {
+            return 'handler';
+        });
+
+        $route->setArgument('json_schema', '/schemas/user.json');
+
+        $this->assertSame('/schemas/user.json', $route->getArgument('json_schema'));
+        $this->assertSame(['json_schema' => '/schemas/user.json'], $route->getArguments());
+        $this->assertSame('default', $route->getArgument('missing', 'default'));
+        $this->assertNull($route->getArgument('missing'));
+    }
+
+    public function testSetArgumentKeepsEmptyString(): void
+    {
+        $route = new Route(['GET'], '/test', function () {
+            return 'handler';
+        });
+
+        $route->setArgument('id', '');
+
+        $this->assertSame('', $route->getArgument('id', 'default'));
+    }
+
+    public function testSetArgumentsReplacesExistingArguments(): void
+    {
+        $route = new Route(['GET'], '/users/{id}', function () {
+            return 'handler';
+        });
+
+        $route->setArgument('keep', 'no');
+        $returned = $route->setArguments(['id' => '1', 'slug' => 'john']);
+
+        $this->assertSame($route, $returned);
+        $this->assertSame(['id' => '1', 'slug' => 'john'], $route->getArguments());
+        $this->assertSame('1', $route->getArgument('id'));
+        $this->assertNull($route->getArgument('keep'));
+    }
+
     private function createMiddleware(): MiddlewareInterface
     {
         return new class implements MiddlewareInterface {

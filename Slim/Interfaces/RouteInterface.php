@@ -56,6 +56,36 @@ interface RouteInterface
     public function getRouteGroup(): ?RouteGroup;
 
     /**
+     * Retrieve a specific route argument.
+     *
+     * Arguments set on the route are definition metadata, not per-request state.
+     */
+    public function getArgument(string $name, ?string $default = null): ?string;
+
+    /**
+     * Get route arguments.
+     *
+     * @return array<string, string>
+     */
+    public function getArguments(): array;
+
+    /**
+     * Set a route argument.
+     *
+     * @return RouteInterface
+     */
+    public function setArgument(string $name, string $value): RouteInterface;
+
+    /**
+     * Replace route arguments.
+     *
+     * @param array<string, string> $arguments
+     *
+     * @return RouteInterface
+     */
+    public function setArguments(array $arguments): RouteInterface;
+
+    /**
      * @return array<MiddlewareInterface|callable|string>
      */
     public function getMiddleware(): array;
