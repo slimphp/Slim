@@ -10,6 +10,7 @@
 ### Added
 
 - Add support for PHP 8.6 (#3481)
+- Add query() route helper for the HTTP `QUERY` method defined in RFC 10008 (#3461)
 
 ### Changed
 
