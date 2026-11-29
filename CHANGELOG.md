@@ -3,6 +3,13 @@
 ## [Unreleased]
 
 ### Fixed
+### Added
+### Changed
+### Deleted
+
+## 4.16.0 - 2026-11-29
+
+### Fixed
 
 - Escape error detail fields consistently in HtmlErrorRenderer (#3466)
 - Truncate form-urlencoded bodies at the first NUL byte in BodyParsingMiddleware to avoid a ValueError on PHP 8.6 (#3488)
@@ -12,9 +19,7 @@
 - Add support for PHP 8.6 (#3481)
 - Add query() route helper for the HTTP `QUERY` method defined in RFC 10008 (#3461)
 
-### Changed
-
-### Deleted
+**Full Changelog**: https://github.com/slimphp/Slim/compare/4.15.3...4.16.0
 
 ## 4.15.3 - 2026-09-01
 
@@ -28,6 +33,7 @@
 
 - The `$urlDecode` parameter of `RoutingResults::getRouteArguments()` is now ignored  ([GHSA-h377-p8x2-prf9](https://github.com/slimphp/Slim/security/advisories/GHSA-h377-p8x2-prf9))
 
+**Full Changelog**: https://github.com/slimphp/Slim/compare/4.15.2...4.15.3
 
 ## 4.15.2 - 2026-05-22
 
