@@ -49,5 +49,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Form body parsing stops at the first raw NUL byte instead of throwing a `ValueError` on PHP 8.6.
 - Resolving middleware no longer breaks when the resolver throws an unexpected exception type (#3071).
 - Exception logging is handled by `ExceptionLoggingMiddleware` instead of forwarding a logger into error middleware (#2943).
