@@ -22,6 +22,13 @@ final class FormBodyParserMiddleware implements MiddlewareInterface
 
         if ($this->isFormUrlEncodedMediaType($contentType)) {
             $body = (string)$request->getBody();
+
+            // Preserve the truncation behavior of parse_str() before PHP 8.6.
+            $beforeNulByte = strstr($body, "\0", true);
+            if ($beforeNulByte !== false) {
+                $body = $beforeNulByte;
+            }
+
             parse_str($body, $parsed);
             $request = $request->withParsedBody($parsed);
         }
