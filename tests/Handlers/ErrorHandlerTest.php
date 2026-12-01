@@ -308,6 +308,42 @@ class ErrorHandlerTest extends TestCase
     }
 
     /**
+     * @return array<string, array{string, string|null}>
+     */
+    public static function acceptHeaderProvider(): array
+    {
+        return [
+            'space after the comma' => ['application/unknown, application/json', 'application/json'],
+            'text/plain with space after the comma' => ['text/plain, application/json', 'application/json'],
+            'quality value' => ['application/json;q=0.9', 'application/json'],
+            'parameter' => ['application/json; charset=utf-8', 'application/json'],
+            'most preferred first' => ['text/html;q=0.8, application/json', 'application/json'],
+            'same quality' => ['text/html;q=0.8, application/json;q=0.8', 'text/html'],
+            'not acceptable' => ['application/json;q=0, text/xml', 'text/xml'],
+            'browser' => ['text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8', 'text/html'],
+            'no match' => ['image/png, image/*;q=0.5', null],
+        ];
+    }
+
+    /**
+     * @dataProvider acceptHeaderProvider
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('acceptHeaderProvider')]
+    public function testDetermineContentTypeParsesAcceptHeader(string $accept, ?string $expected)
+    {
+        $request = $this
+            ->createServerRequest('/', 'GET')
+            ->withHeader('Accept', $accept);
+
+        $handler = new ErrorHandler($this->getCallableResolver(), $this->getResponseFactory());
+
+        $method = (new ReflectionClass(ErrorHandler::class))->getMethod('determineContentType');
+        $this->setAccessible($method);
+
+        $this->assertSame($expected, $method->invoke($handler, $request));
+    }
+
+    /**
      * Ensure that an acceptable media-type is found in the Accept header even
      * if it's not the first in the list.
      */
