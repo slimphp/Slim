@@ -2,7 +2,7 @@
 
 ## Requirements
 
-* PHP 8.2 or newer.
+* PHP 8.4 or newer.
 * A PSR-11 container. PHP-DI is recommended.
 * `psr/http-message` 2.0, `psr/container` 2.0, and `psr/log` 3.0.
 

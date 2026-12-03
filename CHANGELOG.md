@@ -30,7 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- PHP 8.2 through 8.6 is required.
+- PHP 8.4 through 8.6 is required.
 - Require `psr/http-message` 2.0, `psr/container` 2.0, and `psr/log` 3.0.
 - The DI container is a first-class citizen. Factory logic that lived on `AppFactory` and the PSR-17 factory classes now lives in container definitions.
 - `CallableResolver` and `AdvancedCallableResolver` are unified in `ContainerResolver` (#3073).
