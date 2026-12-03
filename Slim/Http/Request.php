@@ -269,7 +269,9 @@ class Request extends Message implements ServerRequestInterface
                 $this->method = $this->filterMethod($customMethod);
             } elseif ($this->originalMethod === 'POST') {
                 $overrideMethod = $this->filterMethod($this->getParsedBodyParam('_METHOD'));
-                if ($overrideMethod !== null) {
+                // Safe methods skip CSRF checks, so only apply the method if it isn't one of these.
+                $safeMethods = ['GET', 'HEAD', 'OPTIONS', 'TRACE', 'CONNECT'];
+                if ($overrideMethod !== null && !in_array($overrideMethod, $safeMethods, true)) {
                     $this->method = $overrideMethod;
                 }
 

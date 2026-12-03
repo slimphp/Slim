@@ -284,6 +284,54 @@ class RequestTest extends TestCase
         $this->assertEquals('PUT', $request->getMethod());
     }
 
+    public static function safeMethodProvider()
+    {
+        return [['GET'], ['get'], ['HEAD'], ['OPTIONS'], ['Options'], ['TRACE'], ['CONNECT']];
+    }
+
+    /**
+     * @dataProvider safeMethodProvider
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('safeMethodProvider')]
+    public function testGetMethodOverrideParameterCannotBeSafeMethod($method)
+    {
+        $uri = Uri::createFromString('https://example.com:443/foo/bar?abc=123');
+        $headers = new Headers([
+            'Content-Type' => 'application/x-www-form-urlencoded',
+        ]);
+        $body = new RequestBody();
+        $body->write('_METHOD=' . $method);
+        $body->rewind();
+        $request = new Request('POST', $uri, $headers, [], [], $body);
+
+        $this->assertEquals('POST', $request->getMethod());
+    }
+
+    public function testGetMethodOverrideParameterCanBeCustomMethod()
+    {
+        $uri = Uri::createFromString('https://example.com:443/foo/bar?abc=123');
+        $headers = new Headers([
+            'Content-Type' => 'application/x-www-form-urlencoded',
+        ]);
+        $body = new RequestBody();
+        $body->write('_METHOD=PURGE');
+        $body->rewind();
+        $request = new Request('POST', $uri, $headers, [], [], $body);
+
+        $this->assertEquals('PURGE', $request->getMethod());
+    }
+
+    public function testGetMethodWithOverrideHeaderCanBeSafeMethod()
+    {
+        $uri = Uri::createFromString('https://example.com:443/foo/bar?abc=123');
+        $headers = new Headers([
+            'HTTP_X_HTTP_METHOD_OVERRIDE' => 'GET',
+        ]);
+        $request = new Request('POST', $uri, $headers, [], [], new RequestBody());
+
+        $this->assertEquals('GET', $request->getMethod());
+    }
+
     public function testCreateRequestWithInvalidMethodString()
     {
         $this->expectException(\InvalidArgumentException::class);

@@ -41,7 +41,7 @@ class App
      *
      * @var string
      */
-    const VERSION = '3.12.5';
+    const VERSION = '3.13.2';
 
     /**
      * @var ContainerInterface
