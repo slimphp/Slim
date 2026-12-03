@@ -9,7 +9,7 @@ Slim is a PHP micro-framework that helps you quickly write simple yet powerful w
 
 ## Requirements
 
-* PHP 8.2 or newer
+* PHP 8.4 or newer
 * A [PSR-11](https://www.php-fig.org/psr/psr-11/) container
 * A [PSR-7](https://www.php-fig.org/psr/psr-7/) and [PSR-17](https://www.php-fig.org/psr/psr-17/) implementation
 
