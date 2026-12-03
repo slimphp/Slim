@@ -7,6 +7,12 @@
 ### Changed
 ### Deleted
 
+## 4.16.1 - 2026-12-04
+
+### Fixed
+
+- Ignore `_METHOD` overrides to GET, HEAD, OPTIONS, QUERY, TRACE and CONNECT in MethodOverrideMiddleware so that a POST cannot bypass CSRF checks
+
 ## 4.16.0 - 2026-11-29
 
 ### Fixed
