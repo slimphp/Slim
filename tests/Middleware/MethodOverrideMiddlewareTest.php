@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 namespace Slim\Tests\Middleware;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestFactoryInterface;
@@ -121,16 +122,13 @@ final class MethodOverrideMiddlewareTest extends TestCase
         $this->assertSame('Hello World', (string)$response->getBody());
     }
 
-    public function testHeaderOverrideWithArbitraryValueIsIgnored(): void
+    public function testHeaderOverrideWithCustomMethod(): void
     {
-        $this->expectException(HttpMethodNotAllowedException::class);
-        $this->expectExceptionMessage('Method not allowed.');
-
         $app = AppFactory::create();
         $app->add(MethodOverrideMiddleware::class);
         $app->addRoutingMiddleware();
 
-        $app->delete('/', function (ServerRequestInterface $request, ResponseInterface $response) {
+        $app->map(['PURGE'], '/', function (ServerRequestInterface $request, ResponseInterface $response) {
             $response->getBody()->write($request->getMethod());
 
             return $response;
@@ -139,9 +137,33 @@ final class MethodOverrideMiddlewareTest extends TestCase
         $request = $app->getContainer()
             ->get(ServerRequestFactoryInterface::class)
             ->createServerRequest('POST', '/')
-            ->withHeader('X-Http-Method-Override', 'FAKEMETHOD');
+            ->withHeader('X-Http-Method-Override', 'purge');
 
-        $app->handle($request);
+        $response = $app->handle($request);
+
+        $this->assertSame('PURGE', (string)$response->getBody());
+    }
+
+    public function testHeaderOverrideWithSafeMethod(): void
+    {
+        $app = AppFactory::create();
+        $app->add(MethodOverrideMiddleware::class);
+        $app->addRoutingMiddleware();
+
+        $app->any('/', function (ServerRequestInterface $request, ResponseInterface $response) {
+            $response->getBody()->write($request->getMethod());
+
+            return $response;
+        });
+
+        $request = $app->getContainer()
+            ->get(ServerRequestFactoryInterface::class)
+            ->createServerRequest('POST', '/')
+            ->withHeader('X-Http-Method-Override', 'GET');
+
+        $response = $app->handle($request);
+
+        $this->assertSame('GET', (string)$response->getBody());
     }
 
     public function testHeaderOverrideOnNonPostRequestIsIgnored(): void
@@ -167,16 +189,13 @@ final class MethodOverrideMiddlewareTest extends TestCase
         $app->handle($request);
     }
 
-    public function testHeaderOverrideWithArbitraryValueInPayload(): void
+    public function testBodyParamWithCustomMethod(): void
     {
-        $this->expectException(HttpMethodNotAllowedException::class);
-        $this->expectExceptionMessage('Method not allowed.');
-
         $app = AppFactory::create();
         $app->add(MethodOverrideMiddleware::class);
         $app->addRoutingMiddleware();
 
-        $app->delete('/', function (ServerRequestInterface $request, ResponseInterface $response) {
+        $app->map(['PURGE'], '/', function (ServerRequestInterface $request, ResponseInterface $response) {
             $response->getBody()->write($request->getMethod());
 
             return $response;
@@ -185,9 +204,90 @@ final class MethodOverrideMiddlewareTest extends TestCase
         $request = $app->getContainer()
             ->get(ServerRequestFactoryInterface::class)
             ->createServerRequest('POST', '/')
-            ->withParsedBody(['_METHOD' => 'FAKEMETHOD']);
+            ->withParsedBody(['_METHOD' => 'purge']);
 
-        $app->handle($request);
+        $response = $app->handle($request);
+
+        $this->assertSame('PURGE', (string)$response->getBody());
+    }
+
+    public static function invalidMethodProvider(): array
+    {
+        return [['A B'], ['GET/'], ['PUT,DELETE'], ['PÜT']];
+    }
+
+    #[DataProvider('invalidMethodProvider')]
+    public function testHeaderOverrideWithInvalidMethodIsIgnored(string $method): void
+    {
+        $app = AppFactory::create();
+        $app->add(MethodOverrideMiddleware::class);
+        $app->addRoutingMiddleware();
+
+        $app->any('/', function (ServerRequestInterface $request, ResponseInterface $response) {
+            $response->getBody()->write($request->getMethod());
+
+            return $response;
+        });
+
+        $request = $app->getContainer()
+            ->get(ServerRequestFactoryInterface::class)
+            ->createServerRequest('POST', '/')
+            ->withHeader('X-Http-Method-Override', $method);
+
+        $response = $app->handle($request);
+
+        $this->assertSame('POST', (string)$response->getBody());
+    }
+
+    #[DataProvider('invalidMethodProvider')]
+    public function testBodyParamWithInvalidMethodIsIgnored(string $method): void
+    {
+        $app = AppFactory::create();
+        $app->add(MethodOverrideMiddleware::class);
+        $app->addRoutingMiddleware();
+
+        $app->any('/', function (ServerRequestInterface $request, ResponseInterface $response) {
+            $response->getBody()->write($request->getMethod());
+
+            return $response;
+        });
+
+        $request = $app->getContainer()
+            ->get(ServerRequestFactoryInterface::class)
+            ->createServerRequest('POST', '/')
+            ->withParsedBody(['_METHOD' => $method]);
+
+        $response = $app->handle($request);
+
+        $this->assertSame('POST', (string)$response->getBody());
+    }
+
+    public static function safeMethodProvider(): array
+    {
+        return [['GET'], ['get'], ['HEAD'], ['OPTIONS'], ['Options'], ['QUERY'], ['TRACE'], ['CONNECT']];
+    }
+
+    #[DataProvider('safeMethodProvider')]
+    public function testBodyParamCannotOverrideToSafeMethod(string $method): void
+    {
+        $app = AppFactory::create();
+        $app->add(MethodOverrideMiddleware::class);
+        $app->addRoutingMiddleware();
+
+        $app->any('/', function (ServerRequestInterface $request, ResponseInterface $response) {
+            $response->getBody()->write($request->getMethod());
+
+            return $response;
+        });
+
+        $request = $app->getContainer()
+            ->get(ServerRequestFactoryInterface::class)
+            ->createServerRequest('POST', '/')
+            ->withParsedBody(['_METHOD' => $method]);
+
+        $response = $app->handle($request);
+
+        $this->assertSame('POST', (string)$response->getBody());
     }
 
     public function testNoOverride()

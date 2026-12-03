@@ -15,13 +15,13 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 
+use function in_array;
 use function is_array;
+use function preg_match;
 use function strtoupper;
 
 final class MethodOverrideMiddleware implements MiddlewareInterface
 {
-    private const ALLOWED_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS', 'HEAD'];
-
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
     {
         if (strtoupper($request->getMethod()) !== 'POST') {
@@ -30,14 +30,18 @@ final class MethodOverrideMiddleware implements MiddlewareInterface
 
         $methodHeader = strtoupper($request->getHeaderLine('X-Http-Method-Override'));
 
-        if ($methodHeader && in_array($methodHeader, self::ALLOWED_METHODS, true)) {
+        if (self::isValidMethod($methodHeader)) {
             $request = $request->withMethod($methodHeader);
         } else {
             $body = $request->getParsedBody();
 
             if (is_array($body) && isset($body['_METHOD']) && is_string($body['_METHOD'])) {
                 $override = strtoupper($body['_METHOD']);
-                if (in_array($override, self::ALLOWED_METHODS, true)) {
+                // Safe methods skip CSRF checks, so only apply the method if it isn't one of these.
+                if (
+                    self::isValidMethod($override)
+                    && !in_array($override, ['GET', 'HEAD', 'OPTIONS', 'QUERY', 'TRACE', 'CONNECT'], true)
+                ) {
                     $request = $request->withMethod($override);
                 }
             }
@@ -48,5 +52,13 @@ final class MethodOverrideMiddleware implements MiddlewareInterface
         }
 
         return $handler->handle($request);
+    }
+
+    /**
+     * Whether the method is a valid HTTP token (RFC 9110, section 5.6.2).
+     */
+    private static function isValidMethod(string $method): bool
+    {
+        return preg_match("/^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/", $method) === 1;
     }
 }
