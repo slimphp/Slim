@@ -3,6 +3,9 @@
 ## [Unreleased]
 
 ### Fixed
+
+- Parse the spaces and parameters of the Accept header in ErrorHandler (#3495)
+
 ### Added
 ### Changed
 ### Deleted

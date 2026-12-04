@@ -27,9 +27,11 @@ use Slim\Interfaces\ErrorRendererInterface;
 use Slim\Logger;
 use Throwable;
 
+use function array_column;
 use function array_intersect;
 use function array_key_exists;
 use function array_keys;
+use function array_shift;
 use function call_user_func;
 use function count;
 use function current;
@@ -37,6 +39,8 @@ use function explode;
 use function implode;
 use function next;
 use function preg_match;
+use function trim;
+use function usort;
 
 /**
  * Default Slim application error handler
@@ -173,7 +177,7 @@ class ErrorHandler implements ErrorHandlerInterface
     {
         $acceptHeader = $request->getHeaderLine('Accept');
         $selectedContentTypes = array_intersect(
-            explode(',', $acceptHeader),
+            $this->parseAcceptHeader($acceptHeader),
             array_keys($this->errorRenderers)
         );
         $count = count($selectedContentTypes);
@@ -206,6 +210,37 @@ class ErrorHandler implements ErrorHandlerInterface
         }
 
         return null;
+    }
+
+    /**
+     * Get the media types of the Accept header without their parameters, the most preferred ones first
+     *
+     * @return string[]
+     */
+    private function parseAcceptHeader(string $acceptHeader): array
+    {
+        $mediaTypes = [];
+        foreach (explode(',', $acceptHeader) as $position => $mediaRange) {
+            $parameters = explode(';', $mediaRange);
+            $mediaType = trim(array_shift($parameters));
+
+            $quality = 1.0;
+            foreach ($parameters as $parameter) {
+                if (preg_match('/^\s*q\s*=\s*([\d.]+)\s*$/i', $parameter, $matches)) {
+                    $quality = (float) $matches[1];
+                }
+            }
+
+            if ($quality > 0) {
+                $mediaTypes[] = [$mediaType, $quality, $position];
+            }
+        }
+
+        usort($mediaTypes, static function (array $a, array $b): int {
+            return [$b[1], $a[2]] <=> [$a[1], $b[2]];
+        });
+
+        return array_column($mediaTypes, 0);
     }
 
     /**
