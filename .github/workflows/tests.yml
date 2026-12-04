@@ -16,6 +16,8 @@ jobs:
         php: ['7.4', '8.0', '8.1', '8.2', '8.3', '8.4', '8.5', '8.6']
         experimental: [false]
         include:
+          - php: '7.4'
+            composer-options: '--no-security-blocking'
           - php: '8.5'
             analysis: true
           - php: '8.6'
