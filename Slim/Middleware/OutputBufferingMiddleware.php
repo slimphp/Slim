@@ -60,7 +60,7 @@ class OutputBufferingMiddleware implements MiddlewareInterface
             throw $e;
         }
 
-        if (!empty($output)) {
+        if ($output !== false && $output !== '') {
             if ($this->style === static::PREPEND) {
                 $body = $this->streamFactory->createStream();
                 $body->write($output . $response->getBody());
