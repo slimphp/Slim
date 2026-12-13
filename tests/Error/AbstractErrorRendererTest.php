@@ -18,6 +18,7 @@ use Slim\Error\Renderers\JsonErrorRenderer;
 use Slim\Error\Renderers\PlainTextErrorRenderer;
 use Slim\Error\Renderers\XmlErrorRenderer;
 use Slim\Exception\HttpException;
+use Slim\Tests\Mocks\MockExceptionWithFile;
 use Slim\Tests\TestCase;
 use stdClass;
 
@@ -313,6 +314,19 @@ class AbstractErrorRendererTest extends TestCase
         $this->assertSame((string) $output->exception[0]->message, 'Ooops...');
         $this->assertSame((string) $output->exception[1]->type, 'RuntimeException');
         $this->assertSame((string) $output->exception[1]->message, 'Oops..');
+    }
+
+    public function testXMLErrorRendererEscapesFilePath()
+    {
+        $file = '/srv/R&D/app<1>/index]]>.php';
+        $exception = new MockExceptionWithFile($file);
+
+        $renderer = new XmlErrorRenderer();
+
+        $output = simplexml_load_string($renderer->__invoke($exception, true));
+
+        $this->assertNotFalse($output, 'Should produce well-formed XML');
+        $this->assertSame($file, (string) $output->exception[0]->file);
     }
 
     public function testXMLErrorRendererRenderHttpException()
