@@ -18,6 +18,10 @@ jobs:
         include:
           - php: '7.4'
             composer-options: '--no-security-blocking'
+          - php: '8.0'
+            composer-options: '--no-security-blocking'
+          - php: '8.1'
+            composer-options: '--no-security-blocking'
           - php: '8.5'
             analysis: true
           - php: '8.6'
