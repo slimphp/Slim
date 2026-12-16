@@ -15,6 +15,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 
+use function in_array;
 use function is_array;
 use function strtoupper;
 
@@ -30,7 +31,17 @@ class MethodOverrideMiddleware implements MiddlewareInterface
         } elseif (strtoupper($request->getMethod()) === 'POST') {
             $body = $request->getParsedBody();
 
-            if (is_array($body) && !empty($body['_METHOD']) && is_string($body['_METHOD'])) {
+            // Safe methods skip CSRF checks, so only apply the method if it isn't one of these.
+            if (
+                is_array($body)
+                && !empty($body['_METHOD'])
+                && is_string($body['_METHOD'])
+                && !in_array(
+                    strtoupper($body['_METHOD']),
+                    ['GET', 'HEAD', 'OPTIONS', 'QUERY', 'TRACE', 'CONNECT'],
+                    true
+                )
+            ) {
                 $request = $request->withMethod($body['_METHOD']);
             }
 

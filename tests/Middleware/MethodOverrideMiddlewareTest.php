@@ -63,6 +63,78 @@ class MethodOverrideMiddlewareTest extends TestCase
         $middlewareDispatcher->handle($request);
     }
 
+    public static function safeMethodProvider(): array
+    {
+        return [['GET'], ['get'], ['HEAD'], ['OPTIONS'], ['Options'], ['QUERY'], ['TRACE'], ['CONNECT']];
+    }
+
+    /**
+     * @dataProvider safeMethodProvider
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('safeMethodProvider')]
+    public function testBodyParamCannotOverrideToSafeMethod(string $method)
+    {
+        $responseFactory = $this->getResponseFactory();
+        $middleware = (function (Request $request, RequestHandler $handler) use ($responseFactory) {
+            $this->assertSame('POST', $request->getMethod());
+            return $responseFactory->createResponse();
+        })->bindTo($this);
+
+        $request = $this
+            ->createServerRequest('/', 'POST')
+            ->withParsedBody(['_METHOD' => $method]);
+
+        $middlewareDispatcher = $this->createMiddlewareDispatcher(
+            $this->createMock(RequestHandler::class),
+            null
+        );
+        $middlewareDispatcher->addCallable($middleware);
+        $middlewareDispatcher->addMiddleware(new MethodOverrideMiddleware());
+        $middlewareDispatcher->handle($request);
+    }
+
+    public function testBodyParamCanOverrideToCustomMethod()
+    {
+        $responseFactory = $this->getResponseFactory();
+        $middleware = (function (Request $request, RequestHandler $handler) use ($responseFactory) {
+            $this->assertSame('PURGE', $request->getMethod());
+            return $responseFactory->createResponse();
+        })->bindTo($this);
+
+        $request = $this
+            ->createServerRequest('/', 'POST')
+            ->withParsedBody(['_METHOD' => 'PURGE']);
+
+        $middlewareDispatcher = $this->createMiddlewareDispatcher(
+            $this->createMock(RequestHandler::class),
+            null
+        );
+        $middlewareDispatcher->addCallable($middleware);
+        $middlewareDispatcher->addMiddleware(new MethodOverrideMiddleware());
+        $middlewareDispatcher->handle($request);
+    }
+
+    public function testHeaderCanOverrideToSafeMethod()
+    {
+        $responseFactory = $this->getResponseFactory();
+        $middleware = (function (Request $request, RequestHandler $handler) use ($responseFactory) {
+            $this->assertSame('GET', $request->getMethod());
+            return $responseFactory->createResponse();
+        })->bindTo($this);
+
+        $request = $this
+            ->createServerRequest('/', 'POST')
+            ->withHeader('X-Http-Method-Override', 'GET');
+
+        $middlewareDispatcher = $this->createMiddlewareDispatcher(
+            $this->createMock(RequestHandler::class),
+            null
+        );
+        $middlewareDispatcher->addCallable($middleware);
+        $middlewareDispatcher->addMiddleware(new MethodOverrideMiddleware());
+        $middlewareDispatcher->handle($request);
+    }
+
     public function testHeaderPreferred()
     {
         $responseFactory = $this->getResponseFactory();
