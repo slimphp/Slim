@@ -100,6 +100,43 @@ class OutputBufferingMiddlewareTest extends TestCase
         $this->assertSame('TestBody', (string) $response->getBody());
     }
 
+    public static function zeroOutputProvider(): array
+    {
+        return [
+            'append' => ['append', 'Body0'],
+            'prepend' => ['prepend', '0Body'],
+        ];
+    }
+
+    /**
+     * @dataProvider zeroOutputProvider
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('zeroOutputProvider')]
+    public function testOutputOfZeroIsKept(string $style, string $expectedBody)
+    {
+        $responseFactory = $this->getResponseFactory();
+        $middleware = function ($request, $handler) use ($responseFactory) {
+            $response = $responseFactory->createResponse();
+            $response->getBody()->write('Body');
+            echo '0';
+
+            return $response;
+        };
+        $outputBufferingMiddleware = new OutputBufferingMiddleware($this->getStreamFactory(), $style);
+
+        $request = $this->createServerRequest('/', 'GET');
+
+        $middlewareDispatcher = $this->createMiddlewareDispatcher(
+            $this->createMock(RequestHandlerInterface::class),
+            null
+        );
+        $middlewareDispatcher->addCallable($middleware);
+        $middlewareDispatcher->addMiddleware($outputBufferingMiddleware);
+        $response = $middlewareDispatcher->handle($request);
+
+        $this->assertSame($expectedBody, (string) $response->getBody());
+    }
+
     public function testOutputBufferIsCleanedWhenThrowableIsCaught()
     {
         $this->getResponseFactory();
