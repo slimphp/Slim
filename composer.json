@@ -80,9 +80,9 @@
         "slim/psr7": "^1.6"
     },
     "suggest": {
-        "ext-dom": "Needed to support XML format in XmlErrorFormatter",
-        "ext-libxml": "Needed to support XML format in BodyParsingMiddleware",
-        "ext-simplexml": "Needed to support XML format in BodyParsingMiddleware",
+        "ext-dom": "Needed to parse XML request bodies",
+        "ext-libxml": "Needed to parse XML request bodies",
+        "ext-simplexml": "Needed to parse XML request bodies",
         "php-di/php-di": "PHP-DI is the recommended container library to be used with Slim",
         "slim/psr7": "Slim PSR-7 implementation. See https://www.slimframework.com/docs/v5/start/installation.html for more information."
     },

@@ -120,4 +120,28 @@ final class XmlBodyParserMiddlewareTest extends TestCase
             }
         });
     }
+
+    public function testRejectsXmlWithEntityDeclaration(): void
+    {
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Invalid XML body');
+
+        $stream = (new StreamFactory())->createStream(
+            '<!DOCTYPE root [<!ENTITY secret "expanded">]><root>&secret;</root>'
+        );
+
+        $request = (new ServerRequestFactory())
+            ->createServerRequest('POST', '/')
+            ->withHeader('Content-Type', 'application/xml')
+            ->withBody($stream);
+
+        $middleware = new XmlBodyParserMiddleware();
+
+        $middleware->process($request, new class implements RequestHandlerInterface {
+            public function handle(ServerRequestInterface $request): ResponseInterface
+            {
+                return new Response();
+            }
+        });
+    }
 }
