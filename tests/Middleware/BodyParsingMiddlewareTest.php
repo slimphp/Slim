@@ -18,6 +18,7 @@ use Slim\Middleware\BodyParsingMiddleware;
 use Slim\Tests\TestCase;
 
 use function is_string;
+use function preg_replace;
 use function simplexml_load_string;
 
 class BodyParsingMiddlewareTest extends TestCase
@@ -151,6 +152,57 @@ class BodyParsingMiddlewareTest extends TestCase
                 'text/xml',
                 '<person><name>John</name></invalid>',
                 null,
+            ],
+            'empty-xml' => [
+                'application/xml',
+                '',
+                null,
+            ],
+            'whitespace-xml' => [
+                'application/xml',
+                " \n ",
+                null,
+            ],
+            'xml-internal-entity' => [
+                'application/xml',
+                '<!DOCTYPE x [<!ENTITY a "expanded">]><root>&a;&a;</root>',
+                null,
+            ],
+            'textxml-internal-entity' => [
+                'text/xml',
+                '<!DOCTYPE x [<!ENTITY a "expanded">]><root>&a;&a;</root>',
+                null,
+            ],
+            'suffix-xml-internal-entity' => [
+                'application/atom+xml',
+                '<!DOCTYPE x [<!ENTITY a "expanded">]><root>&a;&a;</root>',
+                null,
+            ],
+            'xml-entity-declared-by-parameter-entity' => [
+                'application/xml',
+                '<!DOCTYPE x [<!ENTITY % p "<!ENTITY a \'expanded\'>"> %p;]><root>&a;</root>',
+                null,
+            ],
+            'xml-utf16le-internal-entity' => [
+                'application/xml',
+                "\xFF\xFE" . preg_replace(
+                    '/(.)/s',
+                    "$1\x00",
+                    '<?xml version="1.0" encoding="UTF-16"?><!DOCTYPE x [<!ENTITY a "expanded">]><root>&a;</root>'
+                ),
+                null,
+            ],
+            'xml-doctype-without-entities' => [
+                'application/xml',
+                '<!DOCTYPE html><html><body>John</body></html>',
+                simplexml_load_string('<!DOCTYPE html><html><body>John</body></html>'),
+            ],
+            'xml-external-dtd' => [
+                'application/rss+xml',
+                '<!DOCTYPE rss SYSTEM "http://example.invalid/rss.dtd"><rss><title>John</title></rss>',
+                simplexml_load_string(
+                    '<!DOCTYPE rss SYSTEM "http://example.invalid/rss.dtd"><rss><title>John</title></rss>'
+                ),
             ],
         ];
     }

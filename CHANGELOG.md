@@ -7,6 +7,19 @@
 ### Changed
 ### Deleted
 
+## 4.16.2 - 2026-12-19
+
+### Fixed
+
+- Reject XML request bodies whose DOCTYPE declares entities in BodyParsingMiddleware to prevent a denial of service (GHSA-jjw6-p6v3-7mc7)
+- Escape the exception type and file in XmlErrorRenderer (#3500)
+- Keep buffered output of "0" in OutputBufferingMiddleware (#3499)
+
+### Changed
+
+- BodyParsingMiddleware now needs ext-dom to parse XML bodies (GHSA-jjw6-p6v3-7mc7)
+- XmlErrorRenderer now needs ext-dom (#3500)
+
 ## 4.16.1 - 2026-12-04
 
 ### Fixed

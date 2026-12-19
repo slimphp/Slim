@@ -91,7 +91,7 @@
         "phpstan": "phpstan --memory-limit=-1"
     },
     "suggest": {
-        "ext-dom": "Needed to support XML format in XmlErrorRenderer",
+        "ext-dom": "Needed to support XML format in XmlErrorRenderer and to parse XML bodies in BodyParsingMiddleware",
         "ext-simplexml": "Needed to support XML format in BodyParsingMiddleware",
         "ext-xml": "Needed to support XML format in BodyParsingMiddleware",
         "slim/psr7": "Slim PSR-7 implementation. See https://www.slimframework.com/docs/v4/start/installation.html for more information.",
