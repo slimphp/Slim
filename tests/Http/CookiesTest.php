@@ -265,4 +265,41 @@ class CookiesTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         Cookies::parseHeader(new stdClass);
     }
+
+    public static function invalidDomainOrPathProvider()
+    {
+        return [
+            'domain with semicolon' => ['domain', 'example.com; Secure'],
+            'domain with NUL' => ['domain', "example.com\0"],
+            'domain with tab' => ['domain', "example.com\t"],
+            'path with semicolon' => ['path', '/; Domain=example.org'],
+            'path with DEL' => ['path', "/foo\x7F"],
+            'path with newline' => ['path', "/foo\n"],
+        ];
+    }
+
+    /**
+     * @dataProvider invalidDomainOrPathProvider
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('invalidDomainOrPathProvider')]
+    public function testToHeadersRejectsInvalidDomainOrPath($attribute, $value)
+    {
+        $cookies = new Cookies();
+        $cookies->set('foo', ['value' => 'bar', $attribute => $value]);
+
+        $this->expectException(InvalidArgumentException::class);
+
+        $cookies->toHeaders();
+    }
+
+    public function testToHeadersRejectsInvalidDefaultDomain()
+    {
+        $cookies = new Cookies();
+        $cookies->setDefaults(['domain' => 'example.com; Secure']);
+        $cookies->set('foo', 'bar');
+
+        $this->expectException(InvalidArgumentException::class);
+
+        $cookies->toHeaders();
+    }
 }
