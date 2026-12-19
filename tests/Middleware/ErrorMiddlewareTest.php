@@ -29,7 +29,7 @@ class ErrorMiddlewareTest extends TestCase
 {
     private function getMockLogger(): LoggerInterface
     {
-        return $this->createMock(LoggerInterface::class);
+        return $this->createStub(LoggerInterface::class);
     }
 
     public function testSetErrorHandler()

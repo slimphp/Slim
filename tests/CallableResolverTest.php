@@ -390,7 +390,7 @@ class CallableResolverTest extends TestCase
         $request = $this->createServerRequest('/', 'GET');
         $resolver = new CallableResolver(); // No container injected
         $callableRouteMiddleware = $resolver->resolveMiddleware($obj);
-        $callableRouteMiddleware($request, $this->createMock(RequestHandlerInterface::class));
+        $callableRouteMiddleware($request, $this->createStub(RequestHandlerInterface::class));
         $this->assertSame(1, MiddlewareTest::$CalledCount);
     }
 

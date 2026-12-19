@@ -109,12 +109,12 @@ class ResponseEmitterTest extends TestCase
         fwrite($stream, 'Hello');
         rewind($stream);
 
-        $body = $this
-            ->getMockBuilder(MockStream::class)
-            ->setConstructorArgs([$stream])
-            ->onlyMethods(['getSize'])
-            ->getMock();
-        $body->method('getSize')->willReturn(null);
+        $body = new class ($stream) extends MockStream {
+            public function getSize(): ?int
+            {
+                return null;
+            }
+        };
 
         $response = $this->createResponse()->withBody($body);
         $responseEmitter = new ResponseEmitter();

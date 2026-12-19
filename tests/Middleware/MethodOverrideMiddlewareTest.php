@@ -32,7 +32,7 @@ class MethodOverrideMiddlewareTest extends TestCase
             ->withHeader('X-Http-Method-Override', 'PUT');
 
         $middlewareDispatcher = $this->createMiddlewareDispatcher(
-            $this->createMock(RequestHandler::class),
+            $this->createStub(RequestHandler::class),
             null
         );
         $middlewareDispatcher->addCallable($middleware);
@@ -55,7 +55,7 @@ class MethodOverrideMiddlewareTest extends TestCase
             ->withParsedBody(['_METHOD' => 'PUT']);
 
         $middlewareDispatcher = $this->createMiddlewareDispatcher(
-            $this->createMock(RequestHandler::class),
+            $this->createStub(RequestHandler::class),
             null
         );
         $middlewareDispatcher->addCallable($middleware);
@@ -85,7 +85,7 @@ class MethodOverrideMiddlewareTest extends TestCase
             ->withParsedBody(['_METHOD' => $method]);
 
         $middlewareDispatcher = $this->createMiddlewareDispatcher(
-            $this->createMock(RequestHandler::class),
+            $this->createStub(RequestHandler::class),
             null
         );
         $middlewareDispatcher->addCallable($middleware);
@@ -106,7 +106,7 @@ class MethodOverrideMiddlewareTest extends TestCase
             ->withParsedBody(['_METHOD' => 'PURGE']);
 
         $middlewareDispatcher = $this->createMiddlewareDispatcher(
-            $this->createMock(RequestHandler::class),
+            $this->createStub(RequestHandler::class),
             null
         );
         $middlewareDispatcher->addCallable($middleware);
@@ -127,7 +127,7 @@ class MethodOverrideMiddlewareTest extends TestCase
             ->withHeader('X-Http-Method-Override', 'GET');
 
         $middlewareDispatcher = $this->createMiddlewareDispatcher(
-            $this->createMock(RequestHandler::class),
+            $this->createStub(RequestHandler::class),
             null
         );
         $middlewareDispatcher->addCallable($middleware);
@@ -151,7 +151,7 @@ class MethodOverrideMiddlewareTest extends TestCase
             ->withParsedBody((object) ['_METHOD' => 'PUT']);
 
         $middlewareDispatcher = $this->createMiddlewareDispatcher(
-            $this->createMock(RequestHandler::class),
+            $this->createStub(RequestHandler::class),
             null
         );
         $middlewareDispatcher->addCallable($middleware);
@@ -172,7 +172,7 @@ class MethodOverrideMiddlewareTest extends TestCase
         $request = $this->createServerRequest('/', 'POST');
 
         $middlewareDispatcher = $this->createMiddlewareDispatcher(
-            $this->createMock(RequestHandler::class),
+            $this->createStub(RequestHandler::class),
             null
         );
         $middlewareDispatcher->addCallable($middleware);
@@ -207,7 +207,7 @@ class MethodOverrideMiddlewareTest extends TestCase
         $request = $request->withBody($body);
 
         $middlewareDispatcher = $this->createMiddlewareDispatcher(
-            $this->createMock(RequestHandler::class),
+            $this->createStub(RequestHandler::class),
             null
         );
         $middlewareDispatcher->addCallable($middleware);

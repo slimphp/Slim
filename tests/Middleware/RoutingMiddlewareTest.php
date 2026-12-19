@@ -67,7 +67,7 @@ class RoutingMiddlewareTest extends TestCase
         $request = $this->createServerRequest('https://example.com:443/hello/foo', 'GET');
 
         $middlewareDispatcher = $this->createMiddlewareDispatcher(
-            $this->createMock(RequestHandlerInterface::class),
+            $this->createStub(RequestHandlerInterface::class),
             null
         );
         $middlewareDispatcher->addCallable($middleware);
