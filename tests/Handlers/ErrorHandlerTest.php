@@ -37,7 +37,7 @@ class ErrorHandlerTest extends TestCase
 
     public function testDetermineRenderer()
     {
-        $handler = $this->createMock(ErrorHandler::class);
+        $handler = $this->createStub(ErrorHandler::class);
         $class = new ReflectionClass(ErrorHandler::class);
 
         $callableResolverProperty = $class->getProperty('callableResolver');
@@ -75,7 +75,7 @@ class ErrorHandlerTest extends TestCase
     public function testDetermineStatusCode()
     {
         $request = $this->createServerRequest('/');
-        $handler = $this->createMock(ErrorHandler::class);
+        $handler = $this->createStub(ErrorHandler::class);
         $class = new ReflectionClass(ErrorHandler::class);
 
         $reflectionProperty = $class->getProperty('responseFactory');
@@ -219,7 +219,7 @@ class ErrorHandlerTest extends TestCase
             ->createServerRequest('/', 'GET')
             ->withHeader('Content-Type', 'unknown/json+');
 
-        $handler = $this->createMock(ErrorHandler::class);
+        $handler = $this->createStub(ErrorHandler::class);
         $newErrorRenderers = [
             'application/xml' => XmlErrorRenderer::class,
             'text/xml' => XmlErrorRenderer::class,
@@ -251,7 +251,7 @@ class ErrorHandlerTest extends TestCase
             ->withHeader('Content-Type', 'text/plain')
             ->withHeader('Accept', 'text/plain,text/xml');
 
-        $handler = $this->createMock(ErrorHandler::class);
+        $handler = $this->createStub(ErrorHandler::class);
 
         $errorRenderers = [
             'text/plain' => PlainTextErrorRenderer::class,
@@ -283,7 +283,7 @@ class ErrorHandlerTest extends TestCase
             ->withHeader('Content-Type', 'text/json')
             ->withHeader('Accept', 'application/xhtml+xml');
 
-        $handler = $this->createMock(ErrorHandler::class);
+        $handler = $this->createStub(ErrorHandler::class);
 
         $errorRenderers = [
             'application/xml' => XmlErrorRenderer::class
@@ -323,7 +323,7 @@ class ErrorHandlerTest extends TestCase
         $this->setAccessible($method);
 
         // use a mock object here as ErrorHandler cannot be directly instantiated
-        $handler = $this->createMock(ErrorHandler::class);
+        $handler = $this->createStub(ErrorHandler::class);
 
         // call determineContentType()
         $return = $method->invoke($handler, $request);

@@ -22,9 +22,9 @@ class RouteContextTest extends TestCase
 {
     public function testCanCreateInstanceFromServerRequest(): void
     {
-        $route = $this->createMock(RouteInterface::class);
-        $routeParser = $this->createMock(RouteParserInterface::class);
-        $routingResults = $this->createMock(RoutingResults::class);
+        $route = $this->createStub(RouteInterface::class);
+        $routeParser = $this->createStub(RouteParserInterface::class);
+        $routingResults = $this->createStub(RoutingResults::class);
 
         $serverRequest = $this->createServerRequest('/')
                               ->withAttribute(RouteContext::BASE_PATH, '')
@@ -94,9 +94,9 @@ class RouteContextTest extends TestCase
 
     private function createServerRequestWithRouteAttributes(): ServerRequestInterface
     {
-        $route = $this->createMock(RouteInterface::class);
-        $routeParser = $this->createMock(RouteParserInterface::class);
-        $routingResults = $this->createMock(RoutingResults::class);
+        $route = $this->createStub(RouteInterface::class);
+        $routeParser = $this->createStub(RouteParserInterface::class);
+        $routingResults = $this->createStub(RoutingResults::class);
 
         return $this->createServerRequest('/')
                     ->withAttribute(RouteContext::BASE_PATH, '')

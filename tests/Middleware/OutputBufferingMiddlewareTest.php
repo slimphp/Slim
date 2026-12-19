@@ -65,7 +65,7 @@ class OutputBufferingMiddlewareTest extends TestCase
         $request = $this->createServerRequest('/', 'GET');
 
         $middlewareDispatcher = $this->createMiddlewareDispatcher(
-            $this->createMock(RequestHandlerInterface::class),
+            $this->createStub(RequestHandlerInterface::class),
             null
         );
         $middlewareDispatcher->addCallable($middleware);
@@ -90,7 +90,7 @@ class OutputBufferingMiddlewareTest extends TestCase
         $request = $this->createServerRequest('/', 'GET');
 
         $middlewareDispatcher = $this->createMiddlewareDispatcher(
-            $this->createMock(RequestHandlerInterface::class),
+            $this->createStub(RequestHandlerInterface::class),
             null
         );
         $middlewareDispatcher->addCallable($middleware);
@@ -127,7 +127,7 @@ class OutputBufferingMiddlewareTest extends TestCase
         $request = $this->createServerRequest('/', 'GET');
 
         $middlewareDispatcher = $this->createMiddlewareDispatcher(
-            $this->createMock(RequestHandlerInterface::class),
+            $this->createStub(RequestHandlerInterface::class),
             null
         );
         $middlewareDispatcher->addCallable($middleware);
@@ -150,7 +150,7 @@ class OutputBufferingMiddlewareTest extends TestCase
         $request = $this->createServerRequest('/', 'GET');
 
         $middlewareDispatcher = $this->createMiddlewareDispatcher(
-            $this->createMock(RequestHandlerInterface::class),
+            $this->createStub(RequestHandlerInterface::class),
             null
         );
         $middlewareDispatcher->addCallable($middleware);

@@ -24,8 +24,8 @@ class RequestResponseNamedArgsTest extends TestCase
 
     public function setUp(): void
     {
-        $this->request = $this->createMock(ServerRequestInterface::class);
-        $this->response = $this->createMock(ResponseInterface::class);
+        $this->request = $this->createStub(ServerRequestInterface::class);
+        $this->response = $this->createStub(ResponseInterface::class);
     }
 
     public function testCallingWithEmptyArguments()
