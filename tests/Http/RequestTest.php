@@ -1034,6 +1034,69 @@ class RequestTest extends TestCase
         $this->assertEquals(null, $request->getParsedBody());
     }
 
+    public static function rejectedXmlBodyProvider()
+    {
+        $internalEntity = '<!DOCTYPE x [<!ENTITY a "expanded">]><root>&a;&a;</root>';
+
+        return [
+            'empty' => ['application/xml', ''],
+            'whitespace' => ['application/xml', " \n "],
+            'internal-entity' => ['application/xml', $internalEntity],
+            'internal-entity-text-xml' => ['text/xml', $internalEntity],
+            'internal-entity-suffix-xml' => ['application/atom+xml', $internalEntity],
+            'entity-declared-by-parameter-entity' => [
+                'application/xml',
+                '<!DOCTYPE x [<!ENTITY % p "<!ENTITY a \'expanded\'>"> %p;]><root>&a;</root>',
+            ],
+            'internal-entity-utf16le' => [
+                'application/xml',
+                "\xFF\xFE" . preg_replace(
+                    '/(.)/s',
+                    "$1\x00",
+                    '<?xml version="1.0" encoding="UTF-16"?><!DOCTYPE x [<!ENTITY a "expanded">]><root>&a;</root>'
+                ),
+            ],
+        ];
+    }
+
+    /**
+     * @dataProvider rejectedXmlBodyProvider
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('rejectedXmlBodyProvider')]
+    public function testGetParsedBodyRejectsXml($contentType, $xml)
+    {
+        $uri = Uri::createFromString('https://example.com:443/foo/bar');
+        $headers = new Headers(['Content-Type' => $contentType]);
+        $body = new RequestBody();
+        $body->write($xml);
+        $request = new Request('POST', $uri, $headers, [], [], $body);
+
+        $this->assertNull($request->getParsedBody());
+    }
+
+    public static function doctypeWithoutEntitiesProvider()
+    {
+        return [
+            'html-doctype' => ['<!DOCTYPE html><html><body>Josh</body></html>'],
+            'external-dtd' => ['<!DOCTYPE rss SYSTEM "http://example.invalid/rss.dtd"><rss><body>Josh</body></rss>'],
+        ];
+    }
+
+    /**
+     * @dataProvider doctypeWithoutEntitiesProvider
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('doctypeWithoutEntitiesProvider')]
+    public function testGetParsedBodyAllowsXmlDoctypeWithoutEntities($xml)
+    {
+        $uri = Uri::createFromString('https://example.com:443/foo/bar');
+        $headers = new Headers(['Content-Type' => 'application/xml']);
+        $body = new RequestBody();
+        $body->write($xml);
+        $request = new Request('POST', $uri, $headers, [], [], $body);
+
+        $this->assertEquals('Josh', $request->getParsedBody()->body);
+    }
+
     public function testGetParsedBodyWhenAlreadyParsed()
     {
         $request = $this->requestFactory();

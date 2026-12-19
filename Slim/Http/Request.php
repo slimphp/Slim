@@ -8,12 +8,14 @@
 namespace Slim\Http;
 
 use Closure;
+use DOMDocument;
 use InvalidArgumentException;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Message\StreamInterface;
 use Psr\Http\Message\UploadedFileInterface;
 use Psr\Http\Message\UriInterface;
 use RuntimeException;
+use SimpleXMLElement;
 use Slim\Collection;
 use Slim\Exception\InvalidMethodException;
 use Slim\Interfaces\Http\HeadersInterface;
@@ -206,31 +208,24 @@ class Request extends Message implements ServerRequestInterface
             return $result;
         });
 
-        $this->registerMediaTypeParser('application/xml', function ($input) {
-            $backup = self::disableXmlEntityLoader(true);
-            $backup_errors = libxml_use_internal_errors(true);
-            $result = simplexml_load_string($input);
-            self::disableXmlEntityLoader($backup);
-            libxml_clear_errors();
-            libxml_use_internal_errors($backup_errors);
-            if ($result === false) {
+        $xmlParser = function ($input) {
+            if (trim($input) === '') {
                 return null;
             }
-            return $result;
-        });
 
-        $this->registerMediaTypeParser('text/xml', function ($input) {
             $backup = self::disableXmlEntityLoader(true);
             $backup_errors = libxml_use_internal_errors(true);
-            $result = simplexml_load_string($input);
-            self::disableXmlEntityLoader($backup);
-            libxml_clear_errors();
-            libxml_use_internal_errors($backup_errors);
-            if ($result === false) {
-                return null;
+
+            try {
+                return self::parseXml($input);
+            } finally {
+                self::disableXmlEntityLoader($backup);
+                libxml_clear_errors();
+                libxml_use_internal_errors($backup_errors);
             }
-            return $result;
-        });
+        };
+        $this->registerMediaTypeParser('application/xml', $xmlParser);
+        $this->registerMediaTypeParser('text/xml', $xmlParser);
 
         $this->registerMediaTypeParser('application/x-www-form-urlencoded', function ($input) {
             parse_str($input, $data);
@@ -1213,6 +1208,23 @@ class Request extends Message implements ServerRequestInterface
         return $params;
     }
     
+    /**
+     * Rejects documents that declare entities: reading their content expands every reference in memory.
+     */
+    private static function parseXml(string $input): ?SimpleXMLElement
+    {
+        $document = new DOMDocument();
+        if (!$document->loadXML($input)) {
+            return null;
+        }
+
+        if ($document->doctype !== null && $document->doctype->entities->length > 0) {
+            return null;
+        }
+
+        return simplexml_import_dom($document);
+    }
+
     private static function disableXmlEntityLoader($disable)
     {
         if (\LIBXML_VERSION >= 20900) {
