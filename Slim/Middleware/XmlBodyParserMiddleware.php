@@ -10,10 +10,12 @@ declare(strict_types=1);
 
 namespace Slim\Middleware;
 
+use DOMDocument;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
+use SimpleXMLElement;
 use Slim\Exception\HttpBadRequestException;
 
 final class XmlBodyParserMiddleware implements MiddlewareInterface
@@ -30,20 +32,19 @@ final class XmlBodyParserMiddleware implements MiddlewareInterface
         if ($this->isXmlMediaType($contentType)) {
             $body = (string)$request->getBody();
 
-            $options = LIBXML_NONET;
-
-            // PHP 8.4+ provides explicit XXE hardening flag.
-            if (defined('LIBXML_NO_XXE')) {
-                $options |= LIBXML_NO_XXE;
-            }
-
             $backup = libxml_use_internal_errors(true);
-            $xml = simplexml_load_string($body, 'SimpleXMLElement', $options);
+            $document = new DOMDocument();
+            $loaded = $document->loadXML($body, LIBXML_NONET | LIBXML_NO_XXE);
 
             libxml_clear_errors();
             libxml_use_internal_errors($backup);
 
-            if ($xml === false) {
+            if (!$loaded || ($document->doctype !== null && $document->doctype->entities->length > 0)) {
+                throw new HttpBadRequestException($request, 'Invalid XML body');
+            }
+
+            $xml = simplexml_import_dom($document);
+            if (!$xml instanceof SimpleXMLElement) {
                 throw new HttpBadRequestException($request, 'Invalid XML body');
             }
 
