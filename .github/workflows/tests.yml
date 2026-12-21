@@ -56,7 +56,7 @@ jobs:
         run: vendor/bin/phpunit --colors=never ${{ matrix.analysis && '--coverage-clover clover.xml' || '--no-coverage'  }}
 
       - name: Upload coverage results to Coveralls
-        if: matrix.analysis
+        if: matrix.analysis && github.repository == 'slimphp/Slim'
         uses: coverallsapp/github-action@v2
         with:
           flag-name: php-${{ matrix.php }}
