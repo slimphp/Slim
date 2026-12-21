@@ -7,6 +7,12 @@
 ### Changed
 ### Deleted
 
+## 4.16.3 - 2026-12-21
+
+### Fixed
+
+- Reject XML request bodies that declare DTD attribute defaults or use an unsupported encoding in BodyParsingMiddleware to prevent a denial of service (GHSA-h797-3cr3-pc3x)
+
 ## 4.16.2 - 2026-12-19
 
 ### Fixed
