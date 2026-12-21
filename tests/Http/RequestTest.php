@@ -1056,6 +1056,51 @@ class RequestTest extends TestCase
                     '<?xml version="1.0" encoding="UTF-16"?><!DOCTYPE x [<!ENTITY a "expanded">]><root>&a;</root>'
                 ),
             ],
+            'xml-default-namespace' => [
+                'application/xml',
+                '<!DOCTYPE r [<!ATTLIST i xmlns CDATA "urn:x">]><r><i/><i/></r>',
+            ],
+            'xml-prefixed-default-namespace' => [
+                'application/xml',
+                '<!DOCTYPE r [<!ATTLIST i xmlns:p CDATA "urn:x">]><r><i/><i/></r>',
+            ],
+            'xml-default-attribute' => [
+                'application/xml',
+                '<!DOCTYPE r [<!ATTLIST i b CDATA "x">]><r><i/><i/></r>',
+            ],
+            'xml-utf16le-default-namespace' => [
+                'application/xml',
+                "\xFF\xFE" . preg_replace(
+                    '/(.)/s',
+                    "$1\x00",
+                    '<!DOCTYPE r [<!ATTLIST i xmlns CDATA "urn:x">]><r><i/><i/></r>'
+                ),
+            ],
+            'xml-utf32be-default-namespace' => [
+                'application/xml',
+                preg_replace(
+                    '/(.)/s',
+                    "\x00\x00\x00$1",
+                    '<!DOCTYPE r [<!ATTLIST i xmlns CDATA "urn:x">]><r><i/><i/></r>'
+                ),
+            ],
+            'xml-utf7-default-namespace' => [
+                'application/xml',
+                '<?xml version="1.0" encoding="UTF-7"?>'
+                    . '+ADwAIQ-DOCTYPE r [+ADwAIQ-ATTLIST i xmlns CDATA "urn:x">]><r><i/><i/></r>',
+            ],
+            'xml-ebcdic-default-namespace' => [
+                'application/xml',
+                hex2bin(
+                    '4c6fa7949340a58599a28996957e7ff14bf07f4085958396848995877e7fc9c2d4f0f3f77f6f6e4c5ac4d6c3e3e8d7c540'
+                    . '9940ba4c5ac1e3e3d3c9e2e3408940a7949395a240c3c4c1e3c1407fa499957aa77f6ebb6e4c996e4c89616e4c89616e'
+                    . '4c61996e'
+                ),
+            ],
+            'xml-unlisted-encoding' => [
+                'application/xml',
+                '<?xml version="1.0" encoding="UTF-7"?><r><i>1</i></r>',
+            ],
         ];
     }
 
@@ -1095,6 +1140,43 @@ class RequestTest extends TestCase
         $request = new Request('POST', $uri, $headers, [], [], $body);
 
         $this->assertEquals('Josh', $request->getParsedBody()->body);
+    }
+
+    public static function allowedXmlBodyProvider()
+    {
+        return [
+            'xml-listed-encoding' => [
+                '<?xml version="1.0" encoding="ISO-8859-1" standalone="yes"?><r><i>1</i></r>',
+                simplexml_load_string('<r><i>1</i></r>'),
+            ],
+            'xml-declaration-single-quotes-lower-case' => [
+                "<?xml version='1.0' encoding='utf-8'?><r><i>1</i></r>",
+                simplexml_load_string('<r><i>1</i></r>'),
+            ],
+            'xml-leading-processing-instruction' => [
+                '<?xml-stylesheet href="r.xsl"?><r><i>1</i></r>',
+                simplexml_load_string('<?xml-stylesheet href="r.xsl"?><r><i>1</i></r>'),
+            ],
+            'xml-element-declarations-only' => [
+                '<!DOCTYPE r [<!ELEMENT r ANY>]><r><i>1</i></r>',
+                simplexml_load_string('<!DOCTYPE r [<!ELEMENT r ANY>]><r><i>1</i></r>'),
+            ],
+        ];
+    }
+
+    /**
+     * @dataProvider allowedXmlBodyProvider
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('allowedXmlBodyProvider')]
+    public function testGetParsedBodyAllowsXml($xml, $expected)
+    {
+        $uri = Uri::createFromString('https://example.com:443/foo/bar');
+        $headers = new Headers(['Content-Type' => 'application/xml']);
+        $body = new RequestBody();
+        $body->write($xml);
+        $request = new Request('POST', $uri, $headers, [], [], $body);
+
+        $this->assertEquals($expected, $request->getParsedBody());
     }
 
     public function testGetParsedBodyWhenAlreadyParsed()
