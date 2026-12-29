@@ -77,7 +77,7 @@ class BodyParsingMiddleware implements MiddlewareInterface
      */
     public function registerBodyParser(string $mediaType, callable $callable): self
     {
-        $this->bodyParsers[$mediaType] = $callable;
+        $this->bodyParsers[strtolower(trim($mediaType))] = $callable;
         return $this;
     }
 
@@ -86,7 +86,7 @@ class BodyParsingMiddleware implements MiddlewareInterface
      */
     public function hasBodyParser(string $mediaType): bool
     {
-        return isset($this->bodyParsers[$mediaType]);
+        return isset($this->bodyParsers[strtolower(trim($mediaType))]);
     }
 
     /**
@@ -95,6 +95,7 @@ class BodyParsingMiddleware implements MiddlewareInterface
      */
     public function getBodyParser(string $mediaType): callable
     {
+        $mediaType = strtolower(trim($mediaType));
         if (!isset($this->bodyParsers[$mediaType])) {
             throw new RuntimeException('No parser for type ' . $mediaType);
         }
