@@ -341,6 +341,23 @@ class BodyParsingMiddlewareTest extends TestCase
         $this->assertSame($parser, $middleware->getBodyParser('text/foo'));
     }
 
+    public function testMediaTypeIsCaseInsensitive()
+    {
+        $middleware = new BodyParsingMiddleware();
+        $parser = function ($input) {
+            return ['custom' => $input];
+        };
+
+        $middleware->registerBodyParser('Application/Vnd.Custom+JSON', $parser);
+        $this->assertTrue($middleware->hasBodyParser('application/vnd.custom+json'));
+        $this->assertSame($parser, $middleware->getBodyParser('APPLICATION/VND.CUSTOM+JSON'));
+
+        $request = $this->createRequestWithBody('application/vnd.custom+json', '{"a":1}');
+        $handler = $this->createRequestHandler();
+        $middleware->process($request, $handler);
+        $this->assertSame(['custom' => '{"a":1}'], $handler->request->getParsedBody());
+    }
+
     public function testGettingUnknownParser()
     {
         $middleware = new BodyParsingMiddleware();
