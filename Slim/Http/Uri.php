@@ -505,7 +505,7 @@ class Uri implements UriInterface
      */
     protected function filterPort($port)
     {
-        if (is_null($port) || (is_integer($port) && ($port >= 1 && $port <= 65535))) {
+        if (is_null($port) || (is_int($port) && ($port >= 1 && $port <= 65535))) {
             return $port;
         }
 
